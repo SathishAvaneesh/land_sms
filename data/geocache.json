@@ -1,0 +1,62 @@
+{
+  "0 1ST ST | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 FARM RD | JACKSONVILLE | FL | 32218": {
+    "approx": true,
+    "lat": 30.444716635,
+    "lon": -81.599653445,
+    "source": "coj_street"
+  },
+  "0 GOSSETT ST | JACKSONVILLE | FL | 32218": {
+    "approx": true,
+    "lat": 30.49430121,
+    "lon": -81.62117785333334,
+    "source": "coj_street"
+  },
+  "0 W DUVAL PL | JACKSONVILLE | FL | 32218": {
+    "approx": true,
+    "lat": 30.475575851666665,
+    "lon": -81.64886113333333,
+    "source": "coj_street"
+  },
+  "104-1 KIRK RD | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.51447739531,
+    "lon": -81.619961437263,
+    "source": "census"
+  },
+  "13150 DUVAL CT W | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.467875508767,
+    "lon": -81.650587376137,
+    "source": "census"
+  },
+  "13721 HOLLINGS ST | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.485335683313,
+    "lon": -81.6225206027,
+    "source": "census"
+  },
+  "1516 NORMAN AVE | JACKSONVILLE | FL | 32218": {
+    "approx": true,
+    "lat": 30.51793494,
+    "lon": -81.61962529153847,
+    "source": "coj_street"
+  },
+  "15713 S NORTHSIDE DR | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.524921509433,
+    "lon": -81.618926086703,
+    "source": "census"
+  },
+  "224 NEW BERLIN RD | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.462604776139,
+    "lon": -81.631578856975,
+    "source": "census"
+  }
+}

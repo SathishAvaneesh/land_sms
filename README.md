@@ -1,0 +1,122 @@
+# Delta Wholesaling — land pipeline
+
+Land wholesaling JV in Duval County (Jacksonville, FL). The goal is to automate
+everything between "the list goes out" and "Avaneesh picks up the phone."
+
+Two independent packages live here:
+
+| | What it is | Runs on |
+|---|---|---|
+| **`comping/`** | **Stage 3.** Sales CSV + subject parcel → market value and a 40–60% offer band. | Python 3.9+, **stdlib only** |
+| `sms/` | **Stage 1.** Inbound-SMS auto-responder on GoHighLevel (FastAPI). | Python 3.10+, `requirements.txt` |
+
+They share no code and neither imports the other, so comping runs on a laptop
+with nothing installed.
+
+**Read `CLAUDE.md` before working on the SMS side** — it holds the compliance
+constraints, which are legal requirements rather than style choices.
+
+---
+
+## Comping (stage 3)
+
+```bash
+python3 -m comping data/woodland/subject.json data/woodland/comps.csv
+```
+
+No install, no API keys. `subject.json` needs `address` and `acres`; `lat`/`lon`
+are used if present and geocoded if not:
+
+```json
+{"address": "13752 Woodland Ave", "acres": 0.253,
+ "city": "Jacksonville", "zip": "32218",
+ "lat": 30.486885, "lon": -81.626695}
+```
+
+The comps CSV needs at least `address` and `price`, plus `acres` (or `sqft`) and
+`sold_date`. Common header spellings are recognised automatically.
+
+### What it does
+
+Follows `docs/comping-method.md` step for step, deterministically:
+
+1. **Collapses bulk sales** — same price + same date + same street is one
+   transaction, not four comps.
+2. **Computes months-since-sale per row** — export windows lie.
+3. **Pulls out the Duval floor class** — the $3k–$10k unbuildable/wet trades are
+   excluded from the median and *reported separately*, because for a swampy
+   subject that is the comp set, not the noise.
+4. **Flags probable non-land** — a $1M/acre "land sale" is a building.
+5. **Geocodes** via the US Census, falling back to the county parcel layer for
+   `0 STREET` rows the Census refuses.
+6. **Applies the four rules** — ±20% acreage, 3 mi, 12 months, 3 comps minimum —
+   widening acreage → radius → time only as far as needed.
+7. **Reads the set** — median $/acre → value → offer band, plus alternative
+   reads, plus a deterministic interpretation.
+
+Every excluded row keeps the reason it was excluded, and the report prints them.
+
+### Options
+
+| Flag | Effect |
+|---|---|
+| `--as-of YYYY-MM-DD` | valuation date; sets every comp's age (default today) |
+| `-f text\|markdown\|json` | output shape — markdown for a Notion card, JSON for stage 4 |
+| `--verify` | cross-check each comp's acreage, use code and flood zone against the county |
+| `--fdor` | pad a thin set from the free state roll (flagged — that source lags) |
+| `--offline` | no network; cached geocodes only |
+| `--drop-bulk` | drop bulk packages entirely instead of keeping one representative |
+| `--offer 40,60` | offer band as percentages of value |
+| `--review` | optional LLM prose pass over the computed numbers (needs `LLM_BACKEND`) |
+
+The `--review` pass is **off by default and never required**: the deterministic
+interpretation already carries the findings, and a model asked to interpret five
+rows will invent a story about them. When it runs, it is handed the computed
+statistics and told to explain them, never to compute anything.
+
+### Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+63 tests, no network, no installs. The headline case reproduces the numbers in
+`docs/deal-13752-woodland-32218.md` end to end — five comps, median $155,172/ac,
+$45,000 flat-lot read, $18,000–$27,000 offer.
+
+### Data sources
+
+Free public government APIs only — no Zillow, no Redfin, no metered vendor. See
+**`docs/arcgis-findings.md`** for what each endpoint actually provides, what it
+does not, and the two undocumented traps that will otherwise cost an afternoon.
+
+---
+
+## SMS responder (stage 1)
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env    # fill in GHL_PIT, HF_TOKEN, WEBHOOK_SECRET
+uvicorn sms.app:app --reload
+```
+
+Then wire a GoHighLevel workflow:
+- **Trigger:** Customer Replied (Reply Channel = SMS)
+- **Action:** Custom Webhook → `POST https://your-host/inbound`
+  - Header: `Authorization: Bearer <WEBHOOK_SECRET>`
+  - Body: `{"contactId": "{{contact.id}}", "message": "{{message.body}}"}`
+
+**Kill switch:** set `AI_KILL_SWITCH=1` to halt all AI sending immediately.
+
+---
+
+## Layout
+
+```
+comping/          stage 3 — comping engine (stdlib only)
+  sources/        free public parcel APIs (COJ, FDOR statewide)
+sms/              stage 1 — GoHighLevel SMS responder
+tests/            stage 3 test suite
+data/woodland/    the worked example from the deal doc
+docs/             build brief, comping method, deal writeup, API findings
+```

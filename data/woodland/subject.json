@@ -1,0 +1,10 @@
+{
+  "address": "13752 Woodland Ave",
+  "city": "Jacksonville",
+  "state": "FL",
+  "zip": "32218",
+  "acres": 0.253,
+  "lat": 30.486885,
+  "lon": -81.626695,
+  "notes": "Address given as Woodland Ave; the geocoder matched Woodland Dr, 32218. Confirm before acting."
+}
