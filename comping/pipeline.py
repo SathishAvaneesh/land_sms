@@ -26,6 +26,7 @@ def run(
     stages: Sequence[SearchStage] = filters.STAGES,
     min_comps: int = filters.MIN_COMPS,
     drop_bulk: bool = False,
+    keep_unplaced: bool = True,
     offer_lo: float = value.OFFER_LO,
     offer_hi: float = value.OFFER_HI,
     extra_discarded: Optional[List[Comp]] = None,
@@ -48,7 +49,9 @@ def run(
         geocoder.save()
 
     # 5. the four rules, widening only as far as needed
-    kept, stage, stage_idx = filters.search(comps, subject, stages=stages, min_comps=min_comps)
+    kept, stage, stage_idx = filters.search(
+        comps, subject, stages=stages, min_comps=min_comps, keep_unplaced=keep_unplaced
+    )
 
     unplaced_kept = sum(1 for c in kept if c.distance_mi is None)
 

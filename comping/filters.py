@@ -18,6 +18,12 @@ address won't geocode is NOT dropped for being out of radius: the candidate set
 came out of a bounded search, so an unplaceable row is inside the box by
 construction. Dropping it would silently move the median. It is kept and marked
 approximate, and the confidence notes say so.
+
+**That exception depends on its premise, so it is switchable.** "Inside the box
+by construction" is only true when the CSV was pulled for this subject. Feed one
+county-wide pool to many scattered parcels — which is what `triage` does — and an
+unplaceable comp could be twenty miles away. Callers in that situation pass
+`keep_unplaced=False` and unplaceable rows are dropped instead.
 """
 
 from __future__ import annotations
@@ -53,12 +59,19 @@ def acreage_band(subject_acres: float, pct: float) -> Tuple[float, float]:
 
 
 def apply_stage(
-    comps: Sequence[Comp], subject: Subject, stage: SearchStage, record: bool = True
+    comps: Sequence[Comp],
+    subject: Subject,
+    stage: SearchStage,
+    record: bool = True,
+    keep_unplaced: bool = True,
 ) -> List[Comp]:
     """
     Rows passing every rule at this rung. When `record` is set, failures are
     stamped with the reason — do that only on the stage you finally use, or the
     discard notes describe a search you didn't run.
+
+    `keep_unplaced` controls the ungeocodable-comp exception; see the module
+    docstring for when to turn it off.
     """
     lo, hi = acreage_band(subject.acres, stage.acre_pct)
     kept: List[Comp] = []
@@ -87,8 +100,18 @@ def apply_stage(
                 continue
             if c.months_old > stage.months and record:
                 c.flag("recency_stretch")
-        # Unknown distance is kept on purpose — see the module docstring.
-        if c.distance_mi is not None and c.distance_mi > stage.radius_mi:
+        if c.distance_mi is None:
+            # Unknown distance — kept on purpose when the pool was built around
+            # this subject, dropped when it wasn't. See the module docstring.
+            if not keep_unplaced:
+                if record:
+                    c.discard(
+                        "out_of_radius",
+                        "could not be placed, and this comp pool is not specific to "
+                        "this subject, so it cannot be assumed nearby",
+                    )
+                continue
+        elif c.distance_mi > stage.radius_mi:
             if record:
                 c.discard(
                     "out_of_radius",
@@ -104,6 +127,7 @@ def search(
     subject: Subject,
     stages: Sequence[SearchStage] = STAGES,
     min_comps: int = MIN_COMPS,
+    keep_unplaced: bool = True,
 ) -> Tuple[List[Comp], SearchStage, int]:
     """
     Walk the ladder until a rung yields `min_comps`. Returns (kept, stage, index).
@@ -113,11 +137,13 @@ def search(
     """
     chosen_idx = len(stages) - 1
     for i, stage in enumerate(stages):
-        if len(apply_stage(comps, subject, stage, record=False)) >= min_comps:
+        if len(apply_stage(comps, subject, stage, record=False,
+                           keep_unplaced=keep_unplaced)) >= min_comps:
             chosen_idx = i
             break
     stage = stages[chosen_idx]
-    return apply_stage(comps, subject, stage, record=True), stage, chosen_idx
+    return (apply_stage(comps, subject, stage, record=True, keep_unplaced=keep_unplaced),
+            stage, chosen_idx)
 
 
 def compute_distances(comps: Sequence[Comp], subject: Subject, geocoder=None) -> int:

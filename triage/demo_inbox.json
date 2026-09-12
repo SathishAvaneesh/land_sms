@@ -1,0 +1,67 @@
+[
+  {
+    "conversation": {"id": "demo-c1", "contactId": "demo-1", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-10T14:22:00Z"},
+    "contact": {"id": "demo-1", "firstName": "Dana", "lastName": "Whitfield",
+                "phone": "+19045550101", "address1": "14216 Hollings St",
+                "city": "Jacksonville", "state": "FL", "postalCode": "32218"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Dana, I buy vacant land in Duval County. Any interest in selling your lot on Hollings St?"},
+      {"direction": "inbound", "body": "Maybe. What are you offering? I've had it since 2019 and I'm tired of paying taxes on it."}
+    ]
+  },
+  {
+    "conversation": {"id": "demo-c2", "contactId": "demo-2", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-10T09:05:00Z"},
+    "contact": {"id": "demo-2", "firstName": "Marcus", "lastName": "Delaine",
+                "phone": "+19045550102", "address1": "678 Spaulding Rd",
+                "city": "Jacksonville", "state": "FL", "postalCode": "32218"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Marcus, would you consider an offer on your Spaulding Rd acreage?"},
+      {"direction": "inbound", "body": "I might sell. It's a little over an acre. Call me after 5, I work days."}
+    ]
+  },
+  {
+    "conversation": {"id": "demo-c3", "contactId": "demo-3", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-09T18:40:00Z"},
+    "contact": {"id": "demo-3", "firstName": "Priya", "lastName": "Raghunathan",
+                "phone": "+19045550103", "address1": "16099 Seaton Hollow Dr",
+                "city": "Jacksonville", "state": "FL", "postalCode": "32218"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Priya, interested in selling the Seaton Hollow lot?"},
+      {"direction": "inbound", "body": "how did you get this number"}
+    ]
+  },
+  {
+    "conversation": {"id": "demo-c4", "contactId": "demo-4", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-09T11:15:00Z"},
+    "contact": {"id": "demo-4", "firstName": "Ray", "lastName": "Okonkwo",
+                "phone": "+19045550104", "address1": "705 Duval Station Rd",
+                "city": "Jacksonville", "state": "FL", "postalCode": "32218"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Ray, do you still own the parcel on Duval Station Rd?"},
+      {"direction": "inbound", "body": "Yes I own it. Not desperate to sell but if the number is right I'd listen. It's about an acre and there's a easement on the north side."}
+    ]
+  },
+  {
+    "conversation": {"id": "demo-c5", "contactId": "demo-5", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-08T16:02:00Z"},
+    "contact": {"id": "demo-5", "firstName": "Tomas", "lastName": "Bergstrom",
+                "phone": "+19045550105"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Tomas, I buy vacant land in Duval County. Any interest in selling?"},
+      {"direction": "inbound", "body": "Which property are you talking about? I have a few."}
+    ]
+  },
+  {
+    "conversation": {"id": "demo-c6", "contactId": "demo-6", "lastMessageDirection": "inbound",
+                     "lastMessageDate": "2026-09-08T08:30:00Z"},
+    "contact": {"id": "demo-6", "firstName": "Alice", "lastName": "Nakamura",
+                "phone": "+19045550106", "address1": "9999 Nonexistent Way",
+                "city": "Jacksonville", "state": "FL", "postalCode": "32218"},
+    "messages": [
+      {"direction": "outbound", "body": "Hi Alice, would you sell your vacant lot?"},
+      {"direction": "inbound", "body": "My husband passed last year and the property is still in probate. Please don't text again."}
+    ]
+  }
+]

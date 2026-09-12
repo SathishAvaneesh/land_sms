@@ -7,11 +7,54 @@ Two independent packages live here:
 
 | | What it is | Runs on |
 |---|---|---|
+| **`triage/`** | **Reads your inbox.** Everyone who replied → county parcel lookup → comps → ranked call list. **Sends nothing.** | Python 3.9+, **stdlib only** |
 | **`comping/`** | **Stage 3.** Sales CSV + subject parcel → market value and a 40–60% offer band. | Python 3.9+, **stdlib only** |
 | `sms/` | **Stage 1.** Inbound-SMS auto-responder on GoHighLevel (FastAPI). | Python 3.10+, `requirements.txt` |
 
-They share no code and neither imports the other, so comping runs on a laptop
-with nothing installed.
+`triage/` uses `comping/`. Neither touches `sms/`, so both run on a laptop with
+nothing installed.
+
+---
+
+## Triage — read the inbox, get a call list
+
+See it work right now, no credentials needed:
+
+```bash
+python3 -m triage --demo
+```
+
+The messages are invented; the county lookups are real. Then for your actual inbox:
+
+1. **Paste your comps** into `data/comps/duval-sold-land.csv` — see
+   `data/comps/README.md`. One county-wide pool, not one file per deal.
+2. **Add credentials.** `cp .env.example .env`, then set `GHL_PIT` to a GoHighLevel
+   Private Integration Token with `conversations.readonly`,
+   `conversations/message.readonly` and `contacts.readonly`, and `GHL_LOCATION_ID`
+   to your location. Read scopes only — this tool has no send path.
+3. Run it:
+
+```bash
+python3 -m triage
+```
+
+For each person who replied it finds their parcel at the county (by the address
+on file — exact), pulls **every other parcel that owner holds**, comps the vacant
+ones, and ranks the list.
+
+**Threads it will not put on the call list.** Probate, a death, an attorney,
+hostility, or opt-out language pull a thread into a separate DO NOT CALL block at
+the top. That mirrors CLAUDE.md constraint 7 — advisory only; the authoritative
+opt-out check stays in `sms/guardrails.py`.
+
+| Flag | Effect |
+|---|---|
+| `--demo` | bundled fake inbox, real county lookups, no credentials |
+| `--check-comps` | validate your comps CSV and stop |
+| `--limit N` | cap leads processed (default 25) |
+| `--no-county` | skip enrichment — just the inbox |
+| `-f markdown\|json` | markdown for Notion, json for stage 4 |
+| `-o FILE` | write to a file |
 
 **Read `CLAUDE.md` before working on the SMS side** — it holds the compliance
 constraints, which are legal requirements rather than style choices.

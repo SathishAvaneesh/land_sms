@@ -11,6 +11,12 @@ Two packages for a **land wholesaling** business, in one repo:
   `README.md` and `docs/comping-method.md`. **It does not import `sms/` and
   `sms/` does not import it** — keep it that way; it is what lets the comping
   CLI run anywhere.
+- **`triage/` — reads the inbox, builds the call list.** Pulls every GHL
+  conversation with a reply, resolves each contact to county parcels, comps the
+  vacant ones via `comping/`, ranks them. Stdlib only, 3.9+.
+  **It is READ ONLY and must stay that way** — it has no send method, and adding
+  one would route around `guardrails.can_send()`. It imports `comping/`, never
+  `sms/`.
 - **`sms/` — stage 1.** The AI SMS auto-responder described below. Everything
   from here to "Open work" is about `sms/`.
 
@@ -67,6 +73,25 @@ GHL "Customer Replied" workflow
 | `sms/scoring.py` | Deterministic deal-priority formula |
 | `sms/ghl.py` | GoHighLevel API v2 client |
 | `sms/store.py` | SQLite: idempotency, caps, opt-outs, escalations, digest rows |
+
+### `triage/` — inbox -> call list (read only)
+
+| File | Role |
+|---|---|
+| `triage/__main__.py` | CLI: `python3 -m triage` (`--demo` needs no credentials) |
+| `triage/ghl_read.py` | Read-only GHL v2 client, stdlib. **No send method — keep it that way.** |
+| `triage/enrich.py` | Contact -> county parcels. Address first, name second. |
+| `triage/flags.py` | Advisory probate/death/attorney/hostility/opt-out scan |
+| `triage/callist.py` | Assemble, comp, rank |
+| `triage/report.py` | Call list, text / markdown |
+
+- **Address first, name second.** An address resolves to one parcel; `LNAMEOWNER`
+  is "LAST FIRST" and a surname search returns strangers. Name hits are marked
+  UNCONFIRMED, filtered to vacant land, and suppressed entirely when the surname
+  matches widely.
+- **Do-not-call threads never reach the call list.** Constraint 7 in list form:
+  probate or a death shows in a separate block, not as lead #3 with an offer band
+  beside it. Advisory only — the real gate is `guardrails.can_send()`.
 
 ### `comping/` — stage 3
 
@@ -166,8 +191,14 @@ latency. Open models are noticeably weaker at strict schema adherence — measur
 don't assume.
 
 **6. Tests.**
-`tests/test_comping.py` covers stage 3 (63 tests, stdlib `unittest`, no network,
-no installs: `python3 -m unittest discover -s tests`).
+`tests/test_comping.py` and `tests/test_triage.py` cover stage 3 and triage
+(84 tests, stdlib `unittest`, no network, no installs:
+`python3 -m unittest discover -s tests`).
+
+**Untested against the live API:** `triage/ghl_read.py` has never run against a
+real GoHighLevel account — there were no credentials when it was written. The
+response shapes come from the v2 docs and mirror `sms/ghl.py`. Expect to adjust
+paging or field names on first contact.
 
 **Still missing, and still the priority for `sms/`:** `guardrails.can_send()`
 truth table, opt-out regex, quiet-hours boundary conditions (7:59pm vs 8:01pm),
@@ -178,7 +209,8 @@ uses `X | None` syntax, so it will not import on 3.9.
 ## Local dev
 
 ```bash
-# stage 3 — no install needed
+# triage + stage 3 — no install needed
+python3 -m triage --demo
 python3 -m comping data/woodland/subject.json data/woodland/comps.csv
 python3 -m unittest discover -s tests
 
