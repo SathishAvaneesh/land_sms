@@ -160,8 +160,20 @@ this is the single biggest accuracy win available.
   — use it as a floor, which is exactly what the spread term needs.
 - Better: when a lead has an address and a comps CSV exists, run the comping
   module and store its headline value.
-- Regrid and PRYCD remain unnecessary for this. Do **not** scrape
-  Zillow/Redfin/LandWatch — TOS violation, real legal risk.
+- Regrid and PRYCD remain unnecessary for this. Do **not** write your own
+  scraper against Zillow/Redfin/LandWatch — TOS violation, real legal risk.
+- **Operator decision (2026-09-22): Zillapi is in use**, via
+  `comping/sources/zillapi.py`. It is an independent third party reselling
+  Zillow-sourced data (Zillow has had no public property API since 2021), so
+  the TOS exposure above has not gone away — it has been outsourced, and the
+  operator made that call knowingly after reviewing it. Do not silently expand
+  its use beyond comps, and do not remove this note; a future agent reading
+  only the line above would otherwise think `zillapi.py` is a violation.
+  It is deliberately a **CSV generator, not a live source**: credits are
+  metered (1 per listing, 100 free once), and wiring a metered call into
+  `triage`'s per-lead hot path would burn a month of credits in an afternoon
+  and make runs non-deterministic. Run it deliberately, commit the CSV,
+  and let the existing tested pipeline consume it unchanged.
 - Cache per contact in `contacts.est_value`. Look up once on first APN/address
   extraction, not every turn.
 
