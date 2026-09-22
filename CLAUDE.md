@@ -220,10 +220,22 @@ Also fixed: `guardrails.OPT_OUT_PATTERN` didn't match a hyphenated
 broadens what counts as an opt-out, never narrows it, so it can't turn a
 legal send into an illegal one.
 
-**Still untested against the live API:** `triage/ghl_read.py` has never run
-against a real GoHighLevel account — there were no credentials when it was
-written. The response shapes come from the v2 docs and mirror `sms/ghl.py`.
-Expect to adjust paging or field names on first contact.
+**DONE — live-tested against the real account.** `triage/ghl_read.py`'s first
+contact with the real API (2026-09-21) found and fixed 5 real bugs: (1) both
+GHL clients got a Cloudflare 403 that looked exactly like a bad token — no
+`User-Agent` header, so urllib/httpx sent their default, a known bot
+signature; (2) `conversations()` pagination was completely broken — GHL's v3
+search has no `offset` param, so every "next page" silently returned page 1
+again, capping every run at ~100 of the location's 1081 conversations; (3)
+`gather_live()` scanned that broken ~100-conversation slice (dominated by
+email spam) instead of anything resembling the real unread queue — GHL's
+`status=unread` filter matches the dashboard's own badge exactly (confirmed:
+62 via the API == 62 on the dashboard) and is now the default, with
+`--status all` for the old "ever had a reply" behavior; (4)
+`replied_conversations()` checked a field, `inboundMessageCount`, that
+doesn't exist in the real response — dead code, real field is
+`unreadCount`; (5) `flags.py`'s hostility regex missed a real vulgar reply
+during that same run — added from the observed case.
 
 ## Local dev
 
@@ -260,6 +272,15 @@ ngrok http 8000           # point the GHL Custom Webhook here
   `triage` and a real (non-`--demo`) run will show 0 comps until he pastes a
   year of sales in. `data/woodland/comps.csv` is the only populated comps file,
   and it exists to make the regression test reproducible offline.
-- **`triage/ghl_read.py` has never run against a live GoHighLevel account** —
-  written against the v2 docs and `sms/ghl.py`'s shapes, untested against the
-  real API. Expect to adjust on first contact; it fails loudly, not silently.
+- **A 401/403 from `services.leadconnectorhq.com` may not mean a bad
+  token.** Cloudflare fronts it and blocks requests with a default library
+  User-Agent outright, with a body containing "cloudflare"/"error 1010" —
+  looks identical to GHL rejecting the PIT/scopes otherwise. Both GHL
+  clients here now set an explicit `User-Agent`; check the response body
+  before assuming the credentials are wrong.
+- **GHL's v3 `/conversations/search` has no `offset` pagination param** —
+  passing one is silently ignored and every page comes back identical to
+  page 1. Real pagination is the `startAfterDate` cursor (set to the `sort`
+  value of the previous page's last conversation), which `conversations()`
+  now uses. If you're calling this endpoint from anywhere else, don't
+  reach for `offset`.

@@ -51,6 +51,7 @@ opt-out check stays in `sms/guardrails.py`.
 |---|---|
 | `--demo` | bundled fake inbox, real county lookups, no credentials |
 | `--check-comps` | validate your comps CSV and stop |
+| `--status unread\|read\|starred\|all` | which GHL conversations to scan (default `unread`, matches the dashboard's unread badge) |
 | `--limit N` | cap leads processed (default 25) |
 | `--no-county` | skip enrichment — just the inbox |
 | `-f markdown\|json` | markdown for Notion, json for stage 4 |
