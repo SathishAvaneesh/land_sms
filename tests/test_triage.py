@@ -53,6 +53,11 @@ class TestDoNotCall(unittest.TestCase):
         for t in ["how did you get this number", "stop texting me", "this is a scam"]:
             self.assertTrue(flags.do_not_call(flags.scan([t])), t)
 
+    def test_crude_dismissal_is_caught(self):
+        # Showed up unflagged in a live run against the real inbox.
+        for t in ["Suck a dic", "suck my dick", "what an asshole"]:
+            self.assertTrue(flags.do_not_call(flags.scan([t])), t)
+
     def test_opt_out_language_is_caught(self):
         self.assertTrue(flags.do_not_call(flags.scan(["STOP"])))
         self.assertTrue(flags.do_not_call(flags.scan(["please remove me"])))
@@ -167,10 +172,14 @@ class TestPriority(unittest.TestCase):
 
 class TestGhlShaping(unittest.TestCase):
     def test_replied_filter(self):
+        # "inboundMessageCount" doesn't exist in GHL's real response (confirmed
+        # live) -- the real field is "unreadCount". This fixture matches the
+        # actual API shape rather than the field name replied_conversations()
+        # used to check.
         convos = [
             {"id": 1, "lastMessageDirection": "inbound"},
             {"id": 2, "lastMessageDirection": "outbound"},
-            {"id": 3, "lastMessageDirection": "outbound", "inboundMessageCount": 2},
+            {"id": 3, "lastMessageDirection": "outbound", "unreadCount": 2},
             {"id": 4},
         ]
         self.assertEqual([c["id"] for c in replied_conversations(convos)], [1, 3, 4])

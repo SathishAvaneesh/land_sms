@@ -21,6 +21,13 @@ HEADERS = {
     "Version": "2021-07-28",
     "Accept": "application/json",
     "Content-Type": "application/json",
+    # httpx's default User-Agent ("python-httpx/x.y.z") is exactly the kind of
+    # known-library signature Cloudflare (fronting leadconnectorhq.com) blocks
+    # with a 403 before the request reaches GHL's own auth check -- confirmed
+    # live via the identical bug in triage/ghl_read.py (urllib's default UA).
+    # That looks indistinguishable from a bad token/scope unless you know to
+    # check the response body for "cloudflare"/"error 1010".
+    "User-Agent": "delta-wholesaling-sms/1.0",
 }
 
 

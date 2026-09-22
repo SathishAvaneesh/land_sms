@@ -91,6 +91,11 @@ class GHLReader:
                 "Authorization": "Bearer {}".format(self.pit),
                 "Version": API_VERSION,
                 "Accept": "application/json",
+                # Without an explicit User-Agent, urllib sends "Python-urllib/x.y",
+                # a known bot signature Cloudflare (fronting leadconnectorhq.com)
+                # blocks with a 403 before the request ever reaches GHL's own
+                # auth check. That looked identical to a bad token/scope.
+                "User-Agent": "delta-wholesaling-triage/1.0",
             },
         )
         ctx = ssl.create_default_context()
@@ -106,6 +111,12 @@ class GHLReader:
                 except Exception:
                     pass
                 if e.code in (401, 403):
+                    if "cloudflare" in body.lower() or "error 1010" in body.lower():
+                        raise GHLAuthError(
+                            "Blocked by Cloudflare before reaching GoHighLevel ({}), not "
+                            "necessarily a bad token -- this is what a missing/blocked "
+                            "User-Agent looks like. {}".format(e.code, body)
+                        )
                     raise GHLAuthError(
                         "GoHighLevel rejected the token ({}). Check GHL_PIT is valid and has "
                         "the read scopes: conversations.readonly, "
@@ -126,22 +137,40 @@ class GHLReader:
 
     # ---- reads
 
-    def conversations(self, limit: int = 100, max_total: int = 2000) -> List[Dict[str, Any]]:
+    def conversations(
+        self,
+        limit: int = 100,
+        max_total: int = 2000,
+        status: Optional[str] = None,
+        last_message_type: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         """
-        Every conversation in the location, paged.
+        Conversations in the location matching the filters, paged.
 
-        The API's paging has changed shape across versions, so this handles both
-        an offset cursor and a startAfter-style cursor, and stops when a page
-        repeats or comes back empty.
+        GHL's v3 /conversations/search does NOT support a numeric offset --
+        passing one is silently ignored and the API returns the exact same
+        first page every time, no matter what offset you send (confirmed
+        live: total=1081 in a real location, offset=100 returned the same
+        100 rows as offset=0). Real pagination is cursor-based per the docs:
+        startAfterDate must be set to the `sort` value of the last
+        conversation in the previous page.
+
+        status: "unread" | "read" | "starred" | "all" (GHL's own inbox
+        filter -- "unread" matches what the dashboard's unread badge counts).
+        last_message_type: e.g. "TYPE_SMS" to filter by channel.
         """
         out: List[Dict[str, Any]] = []
         seen = set()
-        offset = 0
+        start_after_date = None
         while len(out) < max_total:
-            data = self._get(
-                "/conversations/search",
-                {"locationId": self.location_id, "limit": limit, "offset": offset},
-            )
+            params: Dict[str, Any] = {"locationId": self.location_id, "limit": limit}
+            if status:
+                params["status"] = status
+            if last_message_type:
+                params["lastMessageType"] = last_message_type
+            if start_after_date is not None:
+                params["startAfterDate"] = start_after_date
+            data = self._get("/conversations/search", params)
             page = data.get("conversations") or []
             if not page:
                 break
@@ -153,7 +182,10 @@ class GHLReader:
             out.extend(fresh)
             if len(page) < limit:
                 break
-            offset += len(page)
+            last_sort = page[-1].get("sort")
+            if not last_sort:
+                break  # no cursor to advance with -- stop rather than loop forever
+            start_after_date = last_sort[0]
         return out
 
     def messages(self, conversation_id: str, limit: int = 50) -> List[Dict[str, Any]]:
@@ -182,16 +214,20 @@ def replied_conversations(convos: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     find out it was a one-way blast. Conversations with no direction recorded are
     kept and resolved later by reading the thread — better a wasted fetch than a
     dropped lead.
+
+    Was checking a field named "inboundMessageCount" that does not exist in
+    GHL's actual response (confirmed live) -- that branch was always dead
+    code. Real field is "unreadCount".
     """
     out = []
     for c in convos:
         direction = (c.get("lastMessageDirection") or "").lower()
-        inbound_count = c.get("inboundMessageCount")
+        unread_count = c.get("unreadCount")
         if direction == "inbound":
             out.append(c)
-        elif isinstance(inbound_count, int) and inbound_count > 0:
+        elif isinstance(unread_count, int) and unread_count > 0:
             out.append(c)
-        elif not direction and inbound_count is None:
+        elif not direction and unread_count is None:
             out.append(c)  # unknown — check the thread rather than assume
     return out
 

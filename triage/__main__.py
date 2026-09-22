@@ -47,6 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="run against a bundled fake inbox — no GHL credentials needed. "
                         "The messages are invented; the county lookups are real.")
     p.add_argument("--limit", type=int, default=25, help="max leads to process (default 25)")
+    p.add_argument("--status", choices=("unread", "read", "starred", "all"), default="unread",
+                   help="which GHL conversations to scan (default: unread, same as the "
+                        "dashboard's unread badge). Use 'all' to also sweep threads that "
+                        "have a reply but are already marked read.")
     p.add_argument("--no-county", action="store_true", help="skip county enrichment")
     p.add_argument("--as-of", type=_date, default=None, help="valuation date (default today)")
     p.add_argument("-f", "--format", choices=("text", "markdown", "json"), default="text")
@@ -101,14 +105,30 @@ def load_demo() -> List[Dict[str, Any]]:
         return json.load(fh)
 
 
-def gather_live(env_path: str, limit: int) -> List[Dict[str, Any]]:
-    """Pull replied conversations, their contacts and threads, from GHL."""
+def gather_live(env_path: str, limit: int, status: str = "unread") -> List[Dict[str, Any]]:
+    """
+    Pull conversations, their contacts and threads, from GHL.
+
+    Defaults to status="unread" -- this is what the GHL dashboard's unread
+    badge counts, and it's the actual point of this tool (CLAUDE.md: "wakes
+    up to a ranked call list instead of 40 unread threads"). Pagination used
+    to be silently stuck on the API's first page (~100 conversations) no
+    matter how large the inbox actually was -- confirmed live against a
+    location with 1081 total conversations, most of them not what "unread"
+    would have returned. Pass status="all" to fall back to the old
+    behavior of scanning every conversation that has ever had a reply.
+    """
     from .ghl_read import GHLAuthError, GHLError, GHLReader, replied_conversations
 
     reader = GHLReader(env_path=env_path)
-    convos = reader.conversations()
+    convos = reader.conversations(status=status)
     replied = replied_conversations(convos)
-    print("{} conversation(s), {} with a reply.".format(len(convos), len(replied)), file=sys.stderr)
+    print(
+        "{} {}conversation(s), {} with a reply.".format(
+            len(convos), "" if status == "all" else status + " ", len(replied)
+        ),
+        file=sys.stderr,
+    )
 
     bundles = []
     for c in replied[:limit]:
@@ -155,7 +175,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         from .ghl_read import GHLAuthError, GHLError, load_env
         try:
-            bundles = gather_live(args.env, args.limit)
+            bundles = gather_live(args.env, args.limit, status=args.status)
         except GHLAuthError as e:
             print("\n{}\n\nTo see the output shape without credentials:\n"
                   "    python3 -m triage --demo\n".format(e), file=sys.stderr)

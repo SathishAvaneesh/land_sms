@@ -37,7 +37,13 @@ PATTERNS: List[Tuple[str, str, "re.Pattern"]] = [
      re.compile(r"\b(attorney|lawyer|counsel|law (firm|office)|litigation|sue you|suing|"
                 r"cease and desist|report you|FCC|attorney general)\b", re.I)),
     ("hostile", "hostile reply — do not call, let it go",
-     re.compile(r"\b(fuck|f\*+ck|scam|scammer|harass\w*|stop texting|leave me alone|"
+     # "suck a dic" showed up unflagged in a live run against the real inbox --
+     # added from that observed case, not speculation. A keyword list will
+     # never be complete against arbitrary profanity; this isn't an attempt
+     # to build a general profanity filter, just to close the specific gap
+     # actually seen in the field.
+     re.compile(r"\b(fuck|f\*+ck|suck (a |my )?di?ck?\w*|asshole|a\*+hole|scam|scammer|"
+                r"harass\w*|stop texting|leave me alone|"
                 r"don'?t (text|contact|message) me|do not (text|contact|message) me|"
                 r"how did you get (this|my) number|piss off)\b", re.I)),
     ("opt_out", "reads as an opt-out — the responder handles this; confirm it registered",
