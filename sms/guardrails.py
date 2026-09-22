@@ -32,7 +32,7 @@ MAX_AI_TURNS_PER_CONVO = 8  # anti-runaway
 
 # FCC per-se opt-out keywords (April 2025 rule) + common variants.
 OPT_OUT_PATTERN = re.compile(
-    r"\b(stop|stopall|quit|end|revoke|opt\s?out|optout|cancel|unsubscribe|remove me|take me off)\b",
+    r"\b(stop|stopall|quit|end|revoke|opt[\s-]?out|optout|cancel|unsubscribe|remove me|take me off)\b",
     re.IGNORECASE,
 )
 

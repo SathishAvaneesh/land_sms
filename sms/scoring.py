@@ -15,6 +15,21 @@ from typing import Optional
 
 from .schema import Extracted
 
+
+def _has_word(text: str, *words: str) -> bool:
+    """
+    Whole-word/phrase match, not substring. Plain `"paid" in text` also matches
+    inside "unpaid"; `"connected"` matches inside "disconnected"; `"available"`
+    matches inside "unavailable"; `"direct"`/"paved" match inside "indirect"/
+    "unpaved"; `"clear"` matches inside "unclear"; and bare `"no"` matches
+    inside "not"/"know"/"now". Each of those is a negation-prefix flipping a
+    negative signal into a false positive on the opposite word. Sellers text
+    exactly these phrasings ("taxes are unpaid", "not sure", "utilities
+    disconnected"), so this isn't a corner case.
+    """
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
+
+
 WEIGHTS = {
     "spread": 0.45,
     "access": 0.15,
@@ -47,7 +62,7 @@ def _access_score(road_access: Optional[str]) -> float:
         return 0.1
     if "easement" in t or "legal only" in t:
         return 0.6
-    if any(w in t for w in ("paved", "road frontage", "county road", "yes", "direct")):
+    if _has_word(t, "paved", "yes", "direct") or "road frontage" in t or "county road" in t:
         return 1.0
     return 0.5
 
@@ -60,7 +75,7 @@ def _usable_score(wetlands: Optional[str]) -> float:
         return 0.1
     if any(w in t for w in ("partial", "some wetland", "flood zone")):
         return 0.5
-    if any(w in t for w in ("no", "dry", "high and dry", "none")):
+    if _has_word(t, "no", "dry", "none") or "high and dry" in t:
         return 1.0
     return 0.6
 
@@ -69,11 +84,11 @@ def _utilities_score(utilities: Optional[str]) -> float:
     t = (utilities or "").lower()
     if not t:
         return 0.5
-    if any(w in t for w in ("at road", "at the street", "connected", "available")):
+    if _has_word(t, "connected", "available") or "at road" in t or "at the street" in t:
         return 1.0
     if "nearby" in t or "close" in t:
         return 0.6
-    if any(w in t for w in ("none", "no utilities", "off grid")):
+    if _has_word(t, "none") or "no utilities" in t or "off grid" in t:
         return 0.3
     return 0.5
 
@@ -82,7 +97,7 @@ def _title_score(back_taxes: Optional[str]) -> float:
     t = (back_taxes or "").lower()
     if not t:
         return 0.6
-    if any(w in t for w in ("none", "no", "current", "paid", "clear")):
+    if _has_word(t, "none", "no", "current", "paid", "clear"):
         return 1.0
     nums = [float(n.replace(",", "")) for n in re.findall(r"[\d,]+(?:\.\d+)?", t)]
     owed = max(nums) if nums else None

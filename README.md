@@ -138,7 +138,7 @@ does not, and the two undocumented traps that will otherwise cost an afternoon.
 ## SMS responder (stage 1)
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt + pytest
 cp .env.example .env    # fill in GHL_PIT, HF_TOKEN, WEBHOOK_SECRET
 uvicorn sms.app:app --reload
 ```
@@ -151,6 +151,17 @@ Then wire a GoHighLevel workflow:
 
 **Kill switch:** set `AI_KILL_SWITCH=1` to halt all AI sending immediately.
 
+### Tests
+
+```bash
+pytest tests/test_sms_*.py
+```
+
+103 tests, no credentials needed (mocks GHL/the model). Covers the
+`guardrails.can_send()` truth table, opt-out regex, quiet-hours boundaries,
+`scoring.deal_priority` bands, JSON-schema/pydantic drift, and
+malformed-model-output → escalation end to end.
+
 ---
 
 ## Layout
@@ -158,8 +169,11 @@ Then wire a GoHighLevel workflow:
 ```
 comping/          stage 3 — comping engine (stdlib only)
   sources/        free public parcel APIs (COJ, FDOR statewide)
+triage/           inbox → call list (read only, stdlib only)
 sms/              stage 1 — GoHighLevel SMS responder
-tests/            stage 3 test suite
+tests/            test_comping.py + test_triage.py (stdlib, 84 tests)
+                  test_sms_*.py (pytest, 103 tests)
 data/woodland/    the worked example from the deal doc
+data/comps/       operator's paste-in comps pool for triage (empty until pasted)
 docs/             build brief, comping method, deal writeup, API findings
 ```

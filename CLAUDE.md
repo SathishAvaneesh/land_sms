@@ -193,16 +193,37 @@ don't assume.
 (84 tests, stdlib `unittest`, no network, no installs:
 `python3 -m unittest discover -s tests`).
 
-**Untested against the live API:** `triage/ghl_read.py` has never run against a
-real GoHighLevel account — there were no credentials when it was written. The
-response shapes come from the v2 docs and mirror `sms/ghl.py`. Expect to adjust
-paging or field names on first contact.
+**DONE — `sms/` test suite.** `tests/test_sms_*.py` (103 tests, `pytest`,
+needs Python 3.10+ and `requirements-dev.txt`: `pip install -r
+requirements-dev.txt && pytest tests/test_sms_*.py`). Covers exactly what was
+missing: `guardrails.can_send()` truth table (kill switch, opt-out, quiet
+hours, 24h cap, max AI turns, and precedence between them), the opt-out regex,
+quiet-hours boundary conditions (7:59/8:00/8:01, both edges), `scoring.
+deal_priority` across spread/access/usable/utilities/title bands, JSON-schema
+<-> pydantic drift (`TURN_JSON_SCHEMA` vs `LeadTurn`), and malformed-model-
+output -> escalation both at `llm.run_turn()` (raises `LLMError`) and at
+`app._handle()` (calls `store.escalate()`, never sends, never writes back).
 
-**Still missing, and still the priority for `sms/`:** `guardrails.can_send()`
-truth table, opt-out regex, quiet-hours boundary conditions (7:59pm vs 8:01pm),
-`scoring.deal_priority` across spread bands, and malformed-model-output ->
-escalation. These need Python 3.10+ and `requirements.txt` installed — `sms/`
-uses `X | None` syntax, so it will not import on 3.9.
+Writing the scoring tests surfaced a real bug, now fixed: `_access_score`,
+`_usable_score`, `_utilities_score`, and `_title_score` matched keywords by
+plain substring, so a negated word scored as its opposite — `"unpaid"`
+contained `"paid"` (scored as clear title), `"disconnected"` contained
+`"connected"`, `"unavailable"` contained `"available"`, `"unpaved"`/
+`"indirect"` contained `"paved"`/`"direct"`, `"unclear"` contained `"clear"`,
+and `"not sure"` contained `"no"` (scored as dry/no-issue). These are
+phrasings a seller would actually text. Fixed with a word-boundary match
+(`_has_word()` in `scoring.py`); multi-word phrases were left as substring
+checks since they don't have this failure mode.
+
+Also fixed: `guardrails.OPT_OUT_PATTERN` didn't match a hyphenated
+`"opt-out"`/`"opt-out me"` (only `"opt out"`/`"optout"`). Purely additive —
+broadens what counts as an opt-out, never narrows it, so it can't turn a
+legal send into an illegal one.
+
+**Still untested against the live API:** `triage/ghl_read.py` has never run
+against a real GoHighLevel account — there were no credentials when it was
+written. The response shapes come from the v2 docs and mirror `sms/ghl.py`.
+Expect to adjust paging or field names on first contact.
 
 ## Local dev
 
@@ -213,8 +234,9 @@ python3 -m comping data/woodland/subject.json data/woodland/comps.csv
 python3 -m unittest discover -s tests
 
 # stage 1 — needs Python 3.10+
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt + pytest
 cp .env.example .env      # fill in PIT, HF_TOKEN, WEBHOOK_SECRET
+pytest tests/test_sms_*.py
 uvicorn sms.app:app --reload
 ngrok http 8000           # point the GHL Custom Webhook here
 ```
