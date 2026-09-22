@@ -4,13 +4,22 @@ Context for any agent working in this repo. Read this fully before writing code.
 
 ## What this is
 
-Two packages for a **land wholesaling** business, in one repo:
+A **land wholesaling** pipeline for a JV that cold-texts vacant-land owners in
+**Duval County (Jacksonville), FL**. The operator is a solo founder with a day
+job, in a JV: he does outreach and hands warm leads to a partner (Luke) who
+does comps/contract/dispo/closing, splitting the assignment fee 50/50. His
+stated weakness — the reason this system exists — is that **he does not follow
+up on replies**. The system's job is to never drop a lead, not to be clever.
+
+The full six-stage plan is in `docs/BUILD_BRIEF.md`. Three packages exist so far:
 
 - **`comping/` — stage 3.** Sales CSV + subject parcel -> market value and a
-  40-60% offer band. Pure Python, stdlib only, 3.9+, no keys. Start at
-  `README.md` and `docs/comping-method.md`. **It does not import `sms/` and
-  `sms/` does not import it** — keep it that way; it is what lets the comping
-  CLI run anywhere.
+  40-60% offer band. Pure Python, stdlib only, 3.9+, no keys. **Read
+  `docs/comping-method.md` and `docs/deal-13752-woodland-32218.md` before
+  touching this** — they are the tested method and the worked example the code
+  reproduces as a regression test; don't re-derive the approach from scratch.
+  **It does not import `sms/` and `sms/` does not import it** — keep it that
+  way; it is what lets the comping CLI run anywhere.
 - **`triage/` — reads the inbox, builds the call list.** Pulls every GHL
   conversation with a reply, resolves each contact to county parcels, comps the
   vacant ones via `comping/`, ranks them. Stdlib only, 3.9+.
@@ -18,21 +27,10 @@ Two packages for a **land wholesaling** business, in one repo:
   one would route around `guardrails.can_send()`. It imports `comping/`, never
   `sms/`.
 - **`sms/` — stage 1.** The AI SMS auto-responder described below. Everything
-  from here to "Open work" is about `sms/`.
-
-The full six-stage plan is in `docs/BUILD_BRIEF.md`.
-
-An AI SMS auto-responder for a **land wholesaling** business. Cold texts go out to
-vacant-land owners in **Duval County (Jacksonville), FL**. When an owner replies,
-this service takes over the conversation: it qualifies them, extracts deal facts,
-scores the lead, and books a phone callback — so the operator wakes up to a ranked
-call list instead of 40 unread threads.
-
-The operator is a solo founder with a day job. He is in a **JV**: he does outreach
-and hands warm leads to a partner who does comps/contract/dispo/closing, splitting
-the assignment fee 50/50. His stated weakness — the reason this system exists — is
-that **he does not follow up on replies**. So the system's job is to never drop a
-lead, not to be clever.
+  from here to "Open work" is about `sms/`. Cold texts go out to vacant-land
+  owners; when an owner replies, this service qualifies them, extracts deal
+  facts, scores the lead, and books a phone callback — so the operator wakes up
+  to a ranked call list instead of 40 unread threads.
 
 ## Stack
 
@@ -222,3 +220,24 @@ ngrok http 8000           # point the GHL Custom Webhook here
 ```
 
 **Test against the operator's own phone number before any live seller traffic.**
+
+## docs/
+
+| File | What it's for |
+|---|---|
+| `docs/BUILD_BRIEF.md` | The six-stage plan, in full |
+| `docs/comping-method.md` | The tested comping method — the spec `comping/` implements |
+| `docs/deal-13752-woodland-32218.md` | Worked example — the numbers `tests/test_comping.py` asserts |
+| `docs/arcgis-findings.md` | What the two free county ArcGIS endpoints actually give you (and don't) |
+| `docs/reference/` | A deal-calculator spreadsheet template, for context only — not wired into any code |
+
+## Known gaps, so you don't waste time rediscovering them
+
+- **`data/comps/duval-sold-land.csv` ships with header only, no rows.** It's
+  the operator's paste-in target (see `data/comps/README.md`), not sample data.
+  `triage` and a real (non-`--demo`) run will show 0 comps until he pastes a
+  year of sales in. `data/woodland/comps.csv` is the only populated comps file,
+  and it exists to make the regression test reproducible offline.
+- **`triage/ghl_read.py` has never run against a live GoHighLevel account** —
+  written against the v2 docs and `sms/ghl.py`'s shapes, untested against the
+  real API. Expect to adjust on first contact; it fails loudly, not silently.
