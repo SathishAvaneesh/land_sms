@@ -1,10 +1,11 @@
 """
 Zillapi source tests — all offline, no key, no network.
 
-The live response shape is unconfirmed (see the module docstring), so what
-these pin is the part that is ours: unit normalization, field mapping, and
-that what we write is something the existing comping pipeline can actually
-read. The mapping itself gets corrected against reality via --probe.
+Field names are pinned to a record captured from a real --probe call on
+2026-09-22 (see TestLiveShape). The first version of this mapping was guessed
+from the docs and got price and sold_date wrong — sold_date badly enough that
+every row would have been discarded downstream — so these fixtures use the
+real shape, not the guessed one.
 """
 
 from __future__ import annotations
@@ -66,12 +67,12 @@ class TestRowMapping(unittest.TestCase):
     def test_maps_a_nested_listing(self):
         row = zillapi._row({
             "zpid": "123",
-            "address": {"streetAddress": "0 Bessent Rd", "city": "Jacksonville",
-                        "state": "FL", "zipcode": "32218"},
-            "price": 42000,
+            "listingAddress": {"street": "0 Bessent Rd", "city": "Jacksonville",
+                               "state": "FL", "zipCode": "32218"},
+            "listingSoldPrice": {"amount": 42000},
             "lotAreaValue": 0.5, "lotAreaUnit": "acres",
             "dateSold": "2026-08-01",
-            "latitude": 30.48, "longitude": -81.62,
+            "coordinates": {"latitude": 30.48, "longitude": -81.62},
         })
         self.assertEqual(row["address"], "0 Bessent Rd")
         self.assertEqual(row["city"], "Jacksonville")
@@ -87,8 +88,63 @@ class TestRowMapping(unittest.TestCase):
         self.assertEqual(zillapi._row({})["state"], "FL")
 
     def test_sold_price_preferred_over_list_price(self):
-        row = zillapi._row({"lastSold": {"price": 30000}, "price": 99000})
+        # A sold listing carries both; the sold amount is the comp, and the
+        # formatted `price` string must never win over the clean integer.
+        row = zillapi._row({
+            "listingSoldPrice": {"amount": 30000},
+            "listingPrice": {"amount": 99000},
+            "price": "$99,000",
+        })
         self.assertEqual(row["price"], 30000)
+
+
+class TestLiveShape(unittest.TestCase):
+    """
+    Pinned to a record captured from a real --probe call on 2026-09-22.
+    The first guessed mapping got price and sold_date wrong; sold_date in
+    particular would have discarded every row downstream.
+    """
+
+    LIVE = {
+        "zpid": "44629708",
+        "lotArea": {"unit": "sqft", "value": 6969.6},
+        "dateSold": "2026-09-15T07:00:00.000Z",
+        "coordinates": {"latitude": 30.264093, "longitude": -81.38741},
+        "listingAddress": {"city": "Jacksonville Beach", "state": "FL",
+                           "street": "244 32ND Avenue S", "zipCode": "32250"},
+        "listingSoldPrice": {"amount": 999000},
+        "price": "$999,000",
+        "lotAreaValue": 6969.6, "lotAreaUnit": "sqft",
+        "streetAddress": "244 32ND Avenue S",
+        "address": "244 32ND Avenue S, Jacksonville Beach, FL 32250",
+        "latitude": 30.264093, "longitude": -81.38741,
+    }
+
+    def test_maps_every_required_field(self):
+        r = zillapi._row(self.LIVE)
+        self.assertEqual(r["address"], "244 32ND Avenue S")
+        self.assertEqual(r["city"], "Jacksonville Beach")
+        self.assertEqual(r["zip"], "32250")
+        self.assertEqual(r["price"], 999000)          # not the "$999,000" string
+        self.assertEqual(r["acres"], 0.16)            # 6969.6 sqft
+        self.assertEqual(r["sold_date"], "2026-09-15")  # not the ISO instant
+        self.assertEqual((r["lat"], r["lon"]), (30.264093, -81.38741))
+
+    def test_row_survives_the_pipelines_parsers(self):
+        from comping.clean import parse_date, parse_money
+        r = zillapi._row(self.LIVE)
+        self.assertIsNotNone(parse_date(r["sold_date"]), "sold_date must parse or the row is dropped")
+        self.assertEqual(parse_money(r["price"]), 999000.0)
+
+    def test_iso_instant_is_trimmed_to_a_date(self):
+        self.assertEqual(zillapi._date_only("2026-09-15T07:00:00.000Z"), "2026-09-15")
+        self.assertEqual(zillapi._date_only("2026-09-15"), "2026-09-15")
+        self.assertIsNone(zillapi._date_only(None))
+
+    def test_address_field_is_a_string_not_an_object(self):
+        # `address` is the full one-line address here; the mapping must not
+        # accidentally use it as the street line.
+        self.assertNotIn(",", zillapi._row(self.LIVE)["address"])
 
 
 class TestResponseShapes(unittest.TestCase):
@@ -113,15 +169,18 @@ class TestCsvFeedsThePipeline(unittest.TestCase):
     def test_written_csv_loads_through_comping(self):
         rows = [
             zillapi._row({
-                "address": {"streetAddress": "0 Bessent Rd", "city": "Jacksonville",
-                            "state": "FL", "zipcode": "32218"},
-                "price": 42000, "lotAreaValue": 0.5, "lotAreaUnit": "acres",
-                "dateSold": "2026-08-01",
+                "listingAddress": {"street": "0 Bessent Rd", "city": "Jacksonville",
+                                   "state": "FL", "zipCode": "32218"},
+                "listingSoldPrice": {"amount": 42000},
+                "lotAreaValue": 0.5, "lotAreaUnit": "acres",
+                "dateSold": "2026-08-01T07:00:00.000Z",
             }),
             zillapi._row({
-                "address": {"streetAddress": "0 Slay Rd", "city": "Jacksonville",
-                            "state": "FL", "zipcode": "32219"},
-                "price": 18000, "lotSize": 21780, "dateSold": "2026-07-15",
+                "listingAddress": {"street": "0 Slay Rd", "city": "Jacksonville",
+                                   "state": "FL", "zipCode": "32219"},
+                "listingSoldPrice": {"amount": 18000},
+                "lotArea": {"value": 21780, "unit": "sqft"},
+                "dateSold": "2026-07-15T07:00:00.000Z",
             }),
         ]
         with tempfile.TemporaryDirectory() as tmp:

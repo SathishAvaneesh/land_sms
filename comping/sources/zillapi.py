@@ -179,7 +179,7 @@ def _acres(row: Dict[str, Any]) -> Optional[float]:
     would put a quarter-acre lot at 10,000 acres and wreck the median — so
     anything implausibly large is converted.
     """
-    value = _first(row, "lotAreaValue", "lotSize", "lotSizeSqFt", "resoFacts.lotSize")
+    value = _first(row, "lotArea.value", "lotAreaValue", "lotSize", "lotSizeSqFt", "resoFacts.lotSize")
     if value is None:
         return None
     try:
@@ -188,7 +188,10 @@ def _acres(row: Dict[str, Any]) -> Optional[float]:
         return None
     if num <= 0:
         return None
-    unit = str(_first(row, "lotAreaUnit", "lotAreaUnits") or "").lower()
+    # Live records carry both the nested lotArea object and flat aliases, but
+    # don't rely on the flat ones being there -- a row with only the nested
+    # form would otherwise lose its acreage and be discarded downstream.
+    unit = str(_first(row, "lotArea.unit", "lotAreaUnit", "lotAreaUnits") or "").lower()
     if unit.startswith("acre"):
         return round(num, 4)
     if "sqft" in unit or "square" in unit:
@@ -196,21 +199,44 @@ def _acres(row: Dict[str, Any]) -> Optional[float]:
     return round(num / SQFT_PER_ACRE, 4) if num > ACRES_PLAUSIBLE_MAX else round(num, 4)
 
 
+def _date_only(v: Any) -> Optional[str]:
+    """
+    '2026-09-15T07:00:00.000Z' -> '2026-09-15'.
+
+    Confirmed live: dateSold comes back as an ISO-8601 instant, and
+    clean.parse_date accepts none of the formats with a time on them — so
+    without this every single row is discarded as "no usable sale date".
+    """
+    if v is None:
+        return None
+    s = str(v).strip()
+    return s.split("T", 1)[0] if "T" in s else s or None
+
+
 def _row(listing: Dict[str, Any]) -> Dict[str, Any]:
-    """One listing -> the normalized dict shape clean.load_rows()/the CSV want."""
+    """
+    One listing -> the normalized dict shape clean.load_rows()/the CSV want.
+
+    Field names confirmed against a live --probe. The API helpfully returns
+    both nested and flattened aliases for most things; the nested ones are
+    tried first, but note `address` is a *string* here (the full one-line
+    address), not an object, so `address.streetAddress` correctly falls
+    through to the flat `streetAddress`.
+    """
     return {
-        "address": _first(listing, "address.streetAddress", "streetAddress", "address") or "",
-        "city": _first(listing, "address.city", "city") or "",
-        "state": _first(listing, "address.state", "state") or "FL",
-        "zip": _first(listing, "address.zipcode", "zipcode", "zip") or "",
-        "price": _first(listing, "lastSold.price", "soldPrice", "price", "unformattedPrice"),
-        "acres": _acres(listing),
-        "sold_date": _first(
-            listing, "lastSold.date", "dateSold", "dateSoldString", "lastSoldDate"
+        "address": _first(listing, "listingAddress.street", "streetAddress", "addressStreet") or "",
+        "city": _first(listing, "listingAddress.city", "city", "addressCity") or "",
+        "state": _first(listing, "listingAddress.state", "state", "addressState") or "FL",
+        "zip": _first(listing, "listingAddress.zipCode", "zipcode", "addressZipcode") or "",
+        # listingSoldPrice.amount is a clean int; `price` is "$999,000".
+        "price": _first(
+            listing, "listingSoldPrice.amount", "unformattedPrice", "listingPrice.amount", "price"
         ),
+        "acres": _acres(listing),
+        "sold_date": _date_only(_first(listing, "dateSold", "soldDate", "lastSold.date")),
         "type": "Lot",
-        "lat": _first(listing, "latitude", "address.latitude"),
-        "lon": _first(listing, "longitude", "address.longitude"),
+        "lat": _first(listing, "coordinates.latitude", "latitude"),
+        "lon": _first(listing, "coordinates.longitude", "longitude"),
         "parcel_id": _first(listing, "parcelId", "zpid"),
         "source": "zillapi",
     }

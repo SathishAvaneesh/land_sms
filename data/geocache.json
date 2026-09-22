@@ -5,11 +5,23 @@
     "lon": null,
     "source": "none"
   },
+  "0 CAUSEY LN | JACKSONVILLE | FL | 32225": {
+    "approx": true,
+    "lat": 30.34386247181818,
+    "lon": -81.52789579454546,
+    "source": "coj_street"
+  },
   "0 FARM RD | JACKSONVILLE | FL | 32218": {
     "approx": true,
     "lat": 30.444716635,
     "lon": -81.599653445,
     "source": "coj_street"
+  },
+  "0 FRANKLIN STREET | BALDWIN | FL | 32234": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
   },
   "0 GOSSETT ST | JACKSONVILLE | FL | 32218": {
     "approx": true,
@@ -17,16 +29,112 @@
     "lon": -81.62117785333334,
     "source": "coj_street"
   },
+  "0 GRANITE PLACE | JACKSONVILLE | FL | 32226": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 HIGGINBOTHAM DR | CALLAHAN | FL | 32011": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 LEAHY RD | JACKSONVILLE | FL | 32246": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 LINE STREET | JACKSONVILLE | FL | 32209": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 N BROOKWOOD BLUFF RD | JACKSONVILLE | FL | 32225": {
+    "approx": false,
+    "lat": 30.34262207,
+    "lon": -81.5298261,
+    "source": "coj_parcel"
+  },
+  "0 PEACEFUL HARBOR DRIVE | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 RAINBOW ACRES ROAD | FERNANDINA BEACH | FL | 32034": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "0 US HIGHWAY 17 | YULEE | FL | 32097": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
   "0 W DUVAL PL | JACKSONVILLE | FL | 32218": {
     "approx": true,
     "lat": 30.475575851666665,
     "lon": -81.64886113333333,
     "source": "coj_street"
   },
+  "00 W 29TH STREET STREET | JACKSONVILLE | FL | 32209": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "000 N BROOKWOOD BLUFF ROAD LOT 12 | JACKSONVILLE | FL | 32225": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "10047 KINGS CROSSING DR | JACKSONVILLE | FL | 32219": {
+    "approx": false,
+    "lat": 30.426816829199,
+    "lon": -81.838091718634,
+    "source": "census"
+  },
+  "10111 BREAKAWAY CT | JACKSONVILLE | FL | 32219": {
+    "approx": false,
+    "lat": 30.422802341174,
+    "lon": -81.843886218556,
+    "source": "census"
+  },
   "104-1 KIRK RD | JACKSONVILLE | FL | 32218": {
     "approx": false,
     "lat": 30.51447739531,
     "lon": -81.619961437263,
+    "source": "census"
+  },
+  "11019 DERBY CHASE COURT | JACKSONVILLE | FL | 32219": {
+    "approx": false,
+    "lat": 30.425620123582,
+    "lon": -81.838439926028,
+    "source": "census"
+  },
+  "11036 WHISPER RIDGE CT | JACKSONVILLE | FL | 32219": {
+    "approx": false,
+    "lat": 30.42839411357,
+    "lon": -81.839883928062,
+    "source": "census"
+  },
+  "11053 CLARION COURT | JACKSONVILLE | FL | 32219": {
+    "approx": false,
+    "lat": 30.427199831849,
+    "lon": -81.828223766897,
+    "source": "census"
+  },
+  "11668 CHARLIE ROAD | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.448068939725,
+    "lon": -81.628236015151,
     "source": "census"
   },
   "13150 DUVAL CT W | JACKSONVILLE | FL | 32218": {
@@ -41,11 +149,29 @@
     "lon": -81.6225206027,
     "source": "census"
   },
+  "1515 BOULEVARD LOT 2 | JACKSONVILLE | FL | 32206": {
+    "approx": false,
+    "lat": 30.342583145286,
+    "lon": -81.661609517494,
+    "source": "census"
+  },
+  "1515 BOULEVARD | JACKSONVILLE | FL | 32206": {
+    "approx": false,
+    "lat": 30.342583145286,
+    "lon": -81.661609517494,
+    "source": "census"
+  },
   "1516 NORMAN AVE | JACKSONVILLE | FL | 32218": {
     "approx": true,
     "lat": 30.51793494,
     "lon": -81.61962529153847,
     "source": "coj_street"
+  },
+  "15433 BULLOCK BLUFF RD | BRYCEVILLE | FL | 32009": {
+    "approx": false,
+    "lat": 30.456395350373,
+    "lon": -82.019465317145,
+    "source": "census"
   },
   "15713 S NORTHSIDE DR | JACKSONVILLE | FL | 32218": {
     "approx": false,
@@ -53,10 +179,124 @@
     "lon": -81.618926086703,
     "source": "census"
   },
+  "1572 W 7TH STREET W | JACKSONVILLE | FL | 32209": {
+    "approx": false,
+    "lat": 30.345581457836,
+    "lon": -81.681425147371,
+    "source": "census"
+  },
+  "201 BROOKVIEW DRIVE N | JACKSONVILLE | FL | 32225": {
+    "approx": false,
+    "lat": 30.326350190076,
+    "lon": -81.530399139092,
+    "source": "census"
+  },
   "224 NEW BERLIN RD | JACKSONVILLE | FL | 32218": {
     "approx": false,
     "lat": 30.462604776139,
     "lon": -81.631578856975,
     "source": "census"
+  },
+  "3678 ROBENA ROAD | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.449366918315,
+    "lon": -81.707847060081,
+    "source": "census"
+  },
+  "40041 WHIPPORWILL LN | CALLAHAN | FL | 32011": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "43418 FREEDOM DR | CALLAHAN | FL | 32011": {
+    "approx": false,
+    "lat": 30.489220988189,
+    "lon": -81.820536522693,
+    "source": "census"
+  },
+  "44046 LITTLE SWEETGUM LN | CALLAHAN | FL | 32011": {
+    "approx": false,
+    "lat": 30.536994625678,
+    "lon": -81.844910766467,
+    "source": "census"
+  },
+  "4692 SWILCAN BRIDGE LANE LANE S | JACKSONVILLE | FL | 32224": {
+    "approx": false,
+    "lat": 30.252592779814,
+    "lon": -81.477886310956,
+    "source": "census"
+  },
+  "533 GOLFAIR BOULEVARD | JACKSONVILLE | FL | 32206": {
+    "approx": false,
+    "lat": 30.362655058956,
+    "lon": -81.661637630678,
+    "source": "census"
+  },
+  "5535 KANKAKEE BLVD | JACKSONVILLE | FL | 32254": {
+    "approx": false,
+    "lat": 30.355276379924,
+    "lon": -81.737663826508,
+    "source": "census"
+  },
+  "6136 US HIGHWAY 301 | BRYCEVILLE | FL | 32009": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "6319 GASKINS ROAD | JACKSONVILLE | FL | 32244": {
+    "approx": false,
+    "lat": 30.240887691076,
+    "lon": -81.744965165813,
+    "source": "census"
+  },
+  "8270 RIVER EDGE PLACE | JACKSONVILLE | FL | 32218": {
+    "approx": false,
+    "lat": 30.401989271769,
+    "lon": -81.658066013007,
+    "source": "census"
+  },
+  "8912 HECKSCHER DR | JACKSONVILLE | FL | 32226": {
+    "approx": false,
+    "lat": 30.384962726312,
+    "lon": -81.450347189317,
+    "source": "census"
+  },
+  "94232 PALM CIR | FERNANDINA BEACH | FL | 32034": {
+    "approx": false,
+    "lat": 30.549022315629,
+    "lon": -81.54817433336,
+    "source": "census"
+  },
+  "BUTTERCUP ST | JACKSONVILLE | FL | 32210": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "LOT 1 US HIGHWAY 301 | YULEE | FL | 32097": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "LOT 1 US HWY 301 | BRYCEVILLE | FL | 32009": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "LOT 2 US HWY 301 | BRYCEVILLE | FL | 32009": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
+  },
+  "RAINBOW ACRES RD | FERNANDINA BEACH | FL | 32034": {
+    "approx": false,
+    "lat": null,
+    "lon": null,
+    "source": "none"
   }
 }
